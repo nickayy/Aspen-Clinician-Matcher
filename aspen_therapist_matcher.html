@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aspen Wellness Centre — Therapist Matcher</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f9f8f6; --surface: #ffffff; --surface2: #f2f0ec;
+    --border: rgba(0,0,0,0.10); --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1916; --text-secondary: #6b6860; --text-muted: #9e9b94;
+    --accent: #3b6d6b; --accent-light: #e4eeee; --accent-mid: #a8cbca;
+    --coral: #c4614a; --coral-light: #faecea;
+    --purple: #5047a0; --purple-light: #eeedf8;
+    --amber: #9a6b1a; --amber-light: #fdf3e0;
+    --green: #3b6d11; --green-light: #eaf3de;
+    --blue: #185fa5; --blue-light: #e6f1fb;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; color: white; font-size: 13px; font-weight: 700; }
+  .btn { padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s; }
+  .btn:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; background: var(--surface2); padding: 4px; border-radius: var(--radius); width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .panel { display: none; } .panel.active { display: block; }
+  .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+  .therapist-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; box-shadow: var(--shadow); position: relative; }
+  .card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+  .av-0 { background: var(--accent-light); color: var(--accent); }
+  .av-1 { background: var(--coral-light); color: var(--coral); }
+  .av-2 { background: var(--purple-light); color: var(--purple); }
+  .av-3 { background: var(--amber-light); color: var(--amber); }
+  .av-4 { background: var(--blue-light); color: var(--blue); }
+  .av-5 { background: #e8f5e8; color: #2e6b2e; }
+  .av-6 { background: #fce8f3; color: #8b2560; }
+  .av-7 { background: #fff3e0; color: #8b5e00; }
+  .card-name { font-weight: 600; font-size: 14px; }
+  .card-cred { font-size: 12px; color: var(--text-secondary); }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 500; }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-gray { background: var(--surface2); color: var(--text-secondary); }
+  .badge-coral { background: var(--coral-light); color: var(--coral); }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-purple { background: var(--purple-light); color: var(--purple); }
+  .badge-teal { background: var(--accent-light); color: var(--accent); }
+  .badge-red { background: #ffeaea; color: #8b1a1a; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 5px; }
+  .info-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .card-note { font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 8px; }
+  .card-delete { position: absolute; top: 10px; right: 12px; background: none; border: 1px solid transparent; border-radius: 4px; color: var(--text-muted); font-size: 12px; cursor: pointer; padding: 3px 6px; font-family: inherit; }
+  .card-delete:hover { border-color: #f09595; color: #a32d2d; background: #fcebeb; }
+  .telehealth-tag { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: #e8f0ff; color: #1a3a8f; font-weight: 500; margin-left: 4px; }
+  /* MATCH */
+  .match-layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 720px) { .match-layout { grid-template-columns: 1fr; } }
+  .filter-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); position: sticky; top: 76px; max-height: calc(100vh - 100px); overflow-y: auto; }
+  .filter-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 1rem; }
+  .field-group { margin-bottom: 16px; }
+  .field-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-bottom: 6px; display: block; }
+  .toggle-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .toggle-btn { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary); font-size: 12px; cursor: pointer; font-family: inherit; transition: all 0.12s; }
+  .toggle-btn:hover { border-color: var(--accent-mid); color: var(--accent); }
+  .toggle-btn.sel { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); font-weight: 500; }
+  .day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day-btn { padding: 5px 2px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary); font-size: 11px; cursor: pointer; text-align: center; font-family: inherit; }
+  .day-btn.sel { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); font-weight: 600; }
+  .time-row { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+  .match-run-btn { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: white; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 4px; transition: background 0.15s; }
+  .match-run-btn:hover { background: #2d5453; }
+  .results-empty { font-size: 13px; color: var(--text-secondary); padding: 2rem; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .result-card.top { border-color: var(--accent-mid); border-width: 1.5px; }
+  .result-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+  .result-name { font-weight: 600; font-size: 15px; }
+  .result-sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .score-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface2); color: var(--text-secondary); font-weight: 500; white-space: nowrap; }
+  .score-pill.top { background: var(--green-light); color: var(--green); }
+  .reason-text { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 6px; }
+  /* ADD */
+  .add-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); max-width: 700px; }
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .add-grid .full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text-secondary); font-weight: 500; display: block; margin-bottom: 4px; }
+  input[type=text], select, textarea { width: 100%; font-size: 13px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-family: inherit; }
+  input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+  textarea { resize: vertical; min-height: 60px; }
+  .add-btn { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: white; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .add-btn:hover { background: #2d5453; }
+  .clear-btn { padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">AW</div>
+    Aspen Wellness Centre
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-sm" onclick="exportCSV()">⬇ Export CSV (Notion)</button>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('roster')">👥 Roster</button>
+    <button class="tab" onclick="showTab('match')">🔍 Find a match</button>
+    <button class="tab" onclick="showTab('add')">＋ Add therapist</button>
+  </div>
+
+  <div id="tab-roster" class="panel active">
+    <div class="roster-grid" id="roster-grid"></div>
+  </div>
+
+  <div id="tab-match" class="panel">
+    <div class="match-layout">
+      <div class="filter-card">
+        <p class="filter-title">Client needs</p>
+        <div class="field-group">
+          <span class="field-label">Areas of concern</span>
+          <div class="toggle-grid" id="f-areas"></div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Days needed</span>
+          <div class="day-grid" id="f-days"></div>
+          <div class="time-row" id="f-times"></div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Session type</span>
+          <div class="toggle-grid">
+            <button class="toggle-btn" id="ft-tele" onclick="toggleSingle('ft-tele','fSessionType','telehealth')">Telehealth</button>
+            <button class="toggle-btn" id="ft-inperson" onclick="toggleSingle('ft-inperson','fSessionType','in-person')">In-person</button>
+            <button class="toggle-btn" id="ft-any" onclick="toggleSingle('ft-any','fSessionType','any')">Either</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Payment</span>
+          <div class="toggle-grid">
+            <button class="toggle-btn" id="fp-ins" onclick="toggleSingle('fp-ins','fPay','insurance')">Accepts insurance</button>
+            <button class="toggle-btn" id="fp-slide" onclick="toggleSingle('fp-slide','fPay','sliding')">Sliding scale</button>
+            <button class="toggle-btn" id="fp-any" onclick="toggleSingle('fp-any','fPay','any')">No preference</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Modality preference</span>
+          <div class="toggle-grid" id="f-mod"></div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Population / type</span>
+          <div class="toggle-grid" id="f-pop"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="match-run-btn" onclick="runMatch()">Find best match →</button>
+        </div>
+        <div style="text-align:center;margin-top:8px;">
+          <button class="clear-btn" onclick="clearFilters()">Clear all filters</button>
+        </div>
+      </div>
+      <div>
+        <div id="results-area">
+          <div class="results-empty">Set your client's needs and click "Find best match" to see ranked recommendations.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-add" class="panel">
+    <div class="add-card">
+      <p class="section-label" style="margin-bottom:1rem;">Add a new therapist</p>
+      <div class="add-grid">
+        <div><label>Full name & credentials</label><input type="text" id="a-name" placeholder="e.g. Sarah MSW"></div>
+        <div><label>Accepting new clients?</label><select id="a-accept"><option value="yes">Yes</option><option value="waitlist">Waitlist</option><option value="no">No</option></select></div>
+        <div class="full"><label>Specializations (comma-separated)</label><input type="text" id="a-spec" placeholder="e.g. Anxiety, Trauma, Depression"></div>
+        <div class="full"><label>Modalities (comma-separated)</label><input type="text" id="a-mod" placeholder="e.g. CBT, EMDR, DBT"></div>
+        <div class="full"><label>Populations served (comma-separated)</label><input type="text" id="a-pop" placeholder="e.g. Adults, Couples, Family Therapy"></div>
+        <div class="full"><label>Availability (describe days/times)</label><textarea id="a-avail" placeholder="e.g. Monday 9am–5pm, Wednesday 1pm–8pm Telehealth"></textarea></div>
+        <div><label>Accepts insurance?</label><select id="a-ins"><option value="yes">Yes</option><option value="some">Some plans / no direct billing</option><option value="no">No</option></select></div>
+        <div><label>Sliding scale?</label><select id="a-slide"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div><label>Offers telehealth?</label><select id="a-tele"><option value="yes">Yes</option><option value="partial">Partial</option><option value="no">No</option></select></div>
+        <div><label>Sliding scale rate (if applicable)</label><input type="text" id="a-rate" placeholder="e.g. $150"></div>
+        <div class="full"><label>Notes</label><textarea id="a-notes" placeholder="Any additional info..."></textarea></div>
+        <div class="full"><button class="add-btn" onclick="addTherapist()">Add to roster</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TIMES = ['Morning','Afternoon','Evening'];
+
+// Derived from actual Aspen roster
+const ALL_AREAS = ['Anxiety','Depression','ADHD','Trauma','PTSD','Grief','Stress','BPD','Bipolar','OCD','ASD','Addictions','Anger management','Abuse','Self-Harm/Suicide','Relationship issues','Low self-esteem','Family Therapy','Couples Therapy','Chronic illness','Pain management','Sleep issues','School/Career'];
+const ALL_MOD = ['CBT','DBT','EMDR','Grief Recovery','Solution-Focused','Strength-Based','Somatic','Mindfulness','ACT'];
+const ALL_POP = ['Adults','Youth','Children','Couples','Families'];
+
+let therapists = [
+  {
+    id:1, name:'Heather', cred:'MCSW', accepting:'no',
+    spec:['ADHD','Depression','Anxiety','Grief','PTSD','Trauma','Stress','Low self-esteem','Self-Harm/Suicide','Relationship issues'],
+    mod:['EMDR','CBT','Grief Recovery','Strength-Based'],
+    pop:['Adults'],
+    avail:'Tue 9am–11am, 1pm–4pm · Wed 9am–11am, 1pm–4pm · Fri 9am–11am, 1pm–4pm · Sat 9am–11am, 1pm–4pm',
+    days:['Tue','Wed','Fri','Sat'], times:['Morning','Afternoon'],
+    insurance:'yes', sliding:'no', telehealth:'yes', rate:'', notes:'Telehealth only.'
+  },
+  {
+    id:2, name:'Bo', cred:'MSW', accepting:'yes',
+    spec:['Depression','Anxiety','Family Therapy','Couples Therapy','BPD','PTSD','Trauma','Addictions','Anger management','Abuse','Stress','Low self-esteem','Self-Harm/Suicide','Relationship issues'],
+    mod:['CBT','DBT','EMDR','Solution-Focused','Strength-Based'],
+    pop:['Adults','Couples','Families'],
+    avail:'Mon 3pm–8pm · Tue 3pm–8pm · Wed 9am–1pm (Telehealth)',
+    days:['Mon','Tue','Wed'], times:['Morning','Afternoon','Evening'],
+    insurance:'yes', sliding:'no', telehealth:'partial', rate:'', notes:'Wed mornings telehealth only.'
+  },
+  {
+    id:3, name:'Kim', cred:'MSW', accepting:'yes',
+    spec:['Depression','Anxiety','Grief','ADHD','PTSD','Trauma','Addictions','Stress','Self-Harm/Suicide'],
+    mod:['EMDR','CBT','Grief Recovery'],
+    pop:['Adults'],
+    avail:'Mon 9am–12pm (Telehealth), 1pm–4pm · Wed 5pm–8pm · Thu 5pm–8pm (Telehealth) · Every other Sat',
+    days:['Mon','Wed','Thu','Sat'], times:['Morning','Afternoon','Evening'],
+    insurance:'yes', sliding:'yes', telehealth:'partial', rate:'$180', notes:'Every other Saturday. Some telehealth only sessions.'
+  },
+  {
+    id:4, name:'Rupa', cred:'MSW', accepting:'yes',
+    spec:['Family Therapy','Couples Therapy','Depression','ADHD','Anxiety','Grief','BPD','Bipolar','PTSD','Trauma','Abuse','Stress','Self-Harm/Suicide','Relationship issues','Chronic illness','Pain management','Sleep issues','Anger management'],
+    mod:['CBT'],
+    pop:['Adults','Couples','Families'],
+    avail:'Mon 2pm–7pm · Fri 2pm–7pm',
+    days:['Mon','Fri'], times:['Afternoon','Evening'],
+    insurance:'yes', sliding:'yes', telehealth:'no', rate:'$170', notes:''
+  },
+  {
+    id:5, name:'Jensen', cred:'CCC', accepting:'yes',
+    spec:['ADHD','Depression','Anxiety','Grief','Family Therapy','Couples Therapy','BPD','OCD','Bipolar','Stress','Low self-esteem','School/Career','Self-Harm/Suicide','Trauma','Relationship issues'],
+    mod:['CBT','DBT'],
+    pop:['Adults','Youth','Couples','Families'],
+    avail:'Tue 1pm–8pm · Wed 1pm–8pm · Fri 9am–4pm · Sat 9am–4pm',
+    days:['Tue','Wed','Fri','Sat'], times:['Morning','Afternoon','Evening'],
+    insurance:'yes', sliding:'yes', telehealth:'no', rate:'', notes:'Insurance accepted but no direct billing.'
+  },
+  {
+    id:6, name:'Ash', cred:'MHT', accepting:'yes',
+    spec:['Depression','Anxiety','Grief','Trauma','Abuse','Stress','Low self-esteem','School/Career','Self-Harm/Suicide','Relationship issues'],
+    mod:['Strength-Based','CBT','DBT'],
+    pop:['Adults','Youth'],
+    avail:'Tue 9am–4pm · Wed 1pm–8pm · Fri 9am–4pm · Sat 9am–4pm',
+    days:['Tue','Wed','Fri','Sat'], times:['Morning','Afternoon','Evening'],
+    insurance:'no', sliding:'yes', telehealth:'no', rate:'', notes:''
+  },
+  {
+    id:7, name:'Tiffany', cred:'CIT', accepting:'no',
+    spec:['ADHD','Depression','Anxiety','Grief','Family Therapy','Couples Therapy','Trauma','Stress','Low self-esteem','School/Career','Self-Harm/Suicide','Relationship issues'],
+    mod:['CBT','DBT','Grief Recovery'],
+    pop:['Adults','Youth','Couples','Families'],
+    avail:'Tue 12pm–4pm · Wed 1pm–8pm · Sat 9am–4pm',
+    days:['Tue','Wed','Sat'], times:['Afternoon','Evening'],
+    insurance:'no', sliding:'yes', telehealth:'no', rate:'', notes:'Not currently accepting new clients.'
+  },
+  {
+    id:8, name:'Samantha', cred:'CIT', accepting:'yes',
+    spec:['ADHD','Depression','Anxiety','Grief','Family Therapy','Couples Therapy','ASD'],
+    mod:['CBT'],
+    pop:['Adults','Youth','Children','Couples','Families'],
+    avail:'Mon 4pm–8pm · Wed 4pm–8pm · Sat 9am–4pm',
+    days:['Mon','Wed','Sat'], times:['Afternoon','Evening'],
+    insurance:'no', sliding:'yes', telehealth:'no', rate:'', notes:''
+  }
+];
+
+let nextId = 9;
+let fDays=[], fTimes=[], fAreas=[], fMod=[], fPop=[];
+let fFilters = { fSessionType: null, fPay: null };
+
+function initials(name) { return name.slice(0,2).toUpperCase(); }
+
+function renderRoster() {
+  const g = document.getElementById('roster-grid');
+  g.innerHTML = therapists.map((t, i) => {
+    const status = t.accepting === 'yes'
+      ? '<span class="badge badge-green">Accepting</span>'
+      : t.accepting === 'waitlist'
+      ? '<span class="badge badge-amber">Waitlist</span>'
+      : '<span class="badge badge-red">Full</span>';
+    const ins = t.insurance === 'yes' ? '<span class="badge badge-blue">Insurance</span>'
+      : t.insurance === 'some' ? '<span class="badge badge-blue">Ins. (no direct billing)</span>' : '';
+    const slide = t.sliding === 'yes' ? `<span class="badge badge-purple">Sliding scale${t.rate ? ' · '+t.rate : ''}</span>` : '';
+    const tele = t.telehealth === 'yes' ? '<span class="badge badge-teal">Telehealth</span>'
+      : t.telehealth === 'partial' ? '<span class="badge badge-teal">Partial telehealth</span>' : '';
+    return `<div class="therapist-card">
+      <button class="card-delete" onclick="deleteT(${t.id})" title="Remove">✕</button>
+      <div class="card-top">
+        <div class="avatar av-${i%8}">${initials(t.name)}</div>
+        <div>
+          <div class="card-name">${t.name} <span style="font-weight:400;color:var(--text-secondary);font-size:12px;">${t.cred}</span></div>
+        </div>
+      </div>
+      <div class="badge-row">${status}${ins}${slide}${tele}</div>
+      <hr class="divider">
+      <p class="section-label">Specializations</p>
+      <div class="badge-row">${t.spec.map(s=>`<span class="badge badge-coral">${s}</span>`).join('')}</div>
+      <p class="section-label" style="margin-top:8px;">Modalities</p>
+      <div class="badge-row">${t.mod.map(m=>`<span class="badge badge-teal">${m}</span>`).join('')}</div>
+      <p class="section-label" style="margin-top:8px;">Populations</p>
+      <div class="badge-row">${t.pop.map(p=>`<span class="badge badge-gray">${p}</span>`).join('')}</div>
+      <hr class="divider">
+      <div class="info-row">📅 ${t.avail}</div>
+      ${t.notes ? `<p class="card-note">${t.notes}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function deleteT(id) {
+  if (confirm('Remove this therapist?')) { therapists = therapists.filter(t=>t.id!==id); renderRoster(); }
+}
+
+function buildToggles(id, items, arr) {
+  document.getElementById(id).innerHTML = items.map(v =>
+    `<button class="toggle-btn" onclick="toggleArr(this,'${id}','${v.replace(/'/g,"\\'")}',${JSON.stringify(arr)})">${v}</button>`
+  ).join('');
+}
+
+function toggleArr(btn, containerId, val, _) {
+  const map = {'f-areas':fAreas,'f-mod':fMod,'f-pop':fPop};
+  const arr = map[containerId]; if (!arr) return;
+  const idx = arr.indexOf(val);
+  if (idx > -1) { arr.splice(idx,1); btn.classList.remove('sel'); }
+  else { arr.push(val); btn.classList.add('sel'); }
+}
+
+function toggleSingle(btnId, key, val) {
+  const was = fFilters[key] === val;
+  document.querySelectorAll(`[id^="${btnId.slice(0,3)}"]`).forEach(b => {
+    if (b.id.startsWith(btnId.slice(0,3))) b.classList.remove('sel');
+  });
+  // clear all siblings in group
+  const groups = { fSessionType: ['ft-tele','ft-inperson','ft-any'], fPay: ['fp-ins','fp-slide','fp-any'] };
+  (groups[key]||[]).forEach(id => { const el=document.getElementById(id); if(el) el.classList.remove('sel'); });
+  fFilters[key] = was ? null : val;
+  if (!was) document.getElementById(btnId).classList.add('sel');
+}
+
+function buildDayBtns() {
+  document.getElementById('f-days').innerHTML = DAYS.map(d =>
+    `<button class="day-btn" onclick="toggleDay(this,'${d}')">${d}</button>`
+  ).join('');
+  document.getElementById('f-times').innerHTML = TIMES.map(t =>
+    `<button class="toggle-btn" onclick="toggleTime(this,'${t}')">${t}</button>`
+  ).join('');
+}
+
+function toggleDay(btn, d) {
+  const idx = fDays.indexOf(d);
+  if (idx > -1) { fDays.splice(idx,1); btn.classList.remove('sel'); }
+  else { fDays.push(d); btn.classList.add('sel'); }
+}
+
+function toggleTime(btn, t) {
+  const idx = fTimes.indexOf(t);
+  if (idx > -1) { fTimes.splice(idx,1); btn.classList.remove('sel'); }
+  else { fTimes.push(t); btn.classList.add('sel'); }
+}
+
+function clearFilters() {
+  fDays=[]; fTimes=[]; fAreas=[]; fMod=[]; fPop=[]; fFilters={fSessionType:null,fPay:null};
+  document.querySelectorAll('.toggle-btn.sel, .day-btn.sel').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('results-area').innerHTML = '<div class="results-empty">Set your client\'s needs and click "Find best match" to see ranked recommendations.</div>';
+}
+
+function scoreTherapist(t) {
+  if (t.accepting === 'no') return null;
+  let score = 0, reasons = [];
+  if (t.accepting === 'waitlist') score -= 5;
+
+  let aHits = fAreas.filter(a => t.spec.some(s => s.toLowerCase().includes(a.toLowerCase()) || a.toLowerCase().includes(s.toLowerCase())));
+  if (fAreas.length) {
+    score += aHits.length * 15;
+    if (!aHits.length) score -= 20;
+    else reasons.push('Specializes in ' + aHits.slice(0,3).join(', '));
+  }
+
+  let mHits = fMod.filter(m => t.mod.some(tm => tm.toLowerCase().includes(m.toLowerCase())));
+  score += mHits.length * 8;
+  if (mHits.length) reasons.push('Uses ' + mHits.join(', '));
+
+  let pHits = fPop.filter(p => t.pop.some(tp => tp.toLowerCase().includes(p.toLowerCase())));
+  score += pHits.length * 10;
+  if (pHits.length) reasons.push('Serves ' + pHits.join(', '));
+
+  let dHits = fDays.filter(d => t.days.includes(d));
+  if (fDays.length) {
+    score += dHits.length * 5;
+    if (!dHits.length) score -= 15;
+    else reasons.push('Available ' + dHits.join(', '));
+  }
+
+  let tHits = fTimes.filter(ti => t.times.includes(ti));
+  if (fTimes.length) {
+    score += tHits.length * 5;
+    if (!tHits.length) score -= 10;
+    else reasons.push(tHits.join('/') + ' slots');
+  }
+
+  const st = fFilters.fSessionType;
+  if (st === 'telehealth') {
+    if (t.telehealth === 'yes') { score += 12; reasons.push('Full telehealth'); }
+    else if (t.telehealth === 'partial') { score += 6; reasons.push('Partial telehealth available'); }
+    else score -= 15;
+  } else if (st === 'in-person') {
+    if (t.telehealth === 'no') { score += 8; }
+    else if (t.telehealth === 'partial') { score += 4; }
+  }
+
+  const pay = fFilters.fPay;
+  if (pay === 'insurance') {
+    if (t.insurance === 'yes') { score += 12; reasons.push('Accepts insurance'); }
+    else if (t.insurance === 'some') { score += 6; reasons.push('Insurance (no direct billing)'); }
+    else score -= 15;
+  } else if (pay === 'sliding') {
+    if (t.sliding === 'yes') { score += 12; reasons.push('Sliding scale' + (t.rate ? ' · ' + t.rate : '')); }
+    else score -= 15;
+  }
+
+  if (t.accepting === 'yes') score += 5;
+  return { score, reasons };
+}
+
+function runMatch() {
+  const scored = therapists
+    .map(t => { const s = scoreTherapist(t); return s ? { t, ...s } : null; })
+    .filter(Boolean).sort((a,b) => b.score - a.score);
+
+  const area = document.getElementById('results-area');
+  if (!scored.length) { area.innerHTML = '<div class="results-empty">No available therapists match these criteria right now.</div>'; return; }
+
+  const top = scored[0].score;
+  area.innerHTML = scored.slice(0,6).map((r, i) => {
+    const pct = top > 0 ? Math.round((r.score / top) * 100) : 0;
+    const isTop = i === 0;
+    const status = r.t.accepting === 'waitlist' ? ' · Waitlist' : '';
+    const pill = isTop ? '<span class="score-pill top">⭐ Best match</span>' : `<span class="score-pill">${pct}% match</span>`;
+    return `<div class="result-card ${isTop?'top':''}">
+      <div class="result-header">
+        <div>
+          <div class="result-name">${r.t.name} <span style="font-weight:400;font-size:13px;color:var(--text-secondary);">${r.t.cred}</span></div>
+          <div class="result-sub">${r.t.avail.split('·')[0].trim()}${status}</div>
+        </div>
+        ${pill}
+      </div>
+      <p class="reason-text">${r.reasons.length ? r.reasons.join(' · ') : 'Partial match — some criteria not fully met.'}</p>
+      <div class="badge-row">${r.t.spec.slice(0,5).map(s=>`<span class="badge badge-coral">${s}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function addTherapist() {
+  const name = document.getElementById('a-name').value.trim();
+  if (!name) { alert('Please enter a name.'); return; }
+  therapists.push({
+    id: nextId++, name, cred: '',
+    accepting: document.getElementById('a-accept').value,
+    spec: document.getElementById('a-spec').value.split(',').map(s=>s.trim()).filter(Boolean),
+    mod: document.getElementById('a-mod').value.split(',').map(s=>s.trim()).filter(Boolean),
+    pop: document.getElementById('a-pop').value.split(',').map(s=>s.trim()).filter(Boolean),
+    avail: document.getElementById('a-avail').value.trim(),
+    days: [], times: [],
+    insurance: document.getElementById('a-ins').value,
+    sliding: document.getElementById('a-slide').value,
+    telehealth: document.getElementById('a-tele').value,
+    rate: document.getElementById('a-rate').value.trim(),
+    notes: document.getElementById('a-notes').value.trim(),
+  });
+  ['a-name','a-spec','a-mod','a-pop','a-avail','a-rate','a-notes'].forEach(id => document.getElementById(id).value='');
+  renderRoster(); showTab('roster');
+}
+
+function exportCSV() {
+  const headers = ['Name','Credentials','Accepting Clients','Specializations','Modalities','Populations','Availability','Accepts Insurance','Sliding Scale','Sliding Scale Rate','Telehealth','Notes'];
+  const rows = therapists.map(t => [
+    t.name, t.cred,
+    t.accepting === 'yes' ? 'Yes' : t.accepting === 'waitlist' ? 'Waitlist' : 'No',
+    t.spec.join('; '), t.mod.join('; '), t.pop.join('; '), t.avail,
+    t.insurance === 'yes' ? 'Yes' : t.insurance === 'some' ? 'Some (no direct billing)' : 'No',
+    t.sliding === 'yes' ? 'Yes' : 'No', t.rate,
+    t.telehealth === 'yes' ? 'Yes' : t.telehealth === 'partial' ? 'Partial' : 'No',
+    t.notes
+  ].map(v => `"${String(v||'').replace(/"/g,'""')}"`));
+  const csv = [headers.map(h=>`"${h}"`).join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'aspen_therapist_roster.csv'; a.click();
+}
+
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['roster','match','add'][i]===id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+buildToggles('f-areas', ALL_AREAS, fAreas);
+buildToggles('f-mod', ALL_MOD, fMod);
+buildToggles('f-pop', ALL_POP, fPop);
+buildDayBtns();
+renderRoster();
+</script>
+</body>
+</html>
